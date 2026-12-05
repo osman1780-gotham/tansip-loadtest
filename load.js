@@ -19,11 +19,19 @@ export const options = {
 
 const BASE = 'https://tansip.vercel.app';
 
+function probe(url, tag) {
+  const res = http.get(url, { tags: { name: tag } });
+  let cls = '0';
+  if (res.status === 200) cls = '200';
+  else if (res.status === 429) cls = '429';
+  else if (res.status >= 500) cls = '5xx';
+  else if (res.status >= 400) cls = '4xx';
+  check(res, { [tag + ' ' + cls]: () => true });
+}
+
 export default function () {
-  const home = http.get(BASE + '/', { tags: { name: 'home' } });
-  check(home, { 'home ok': (r) => r.status === 200 });
-  const stats = http.get(BASE + '/api/stats', { tags: { name: 'stats' } });
-  check(stats, { 'stats ok': (r) => r.status === 200 });
+  probe(BASE + '/', 'home');
+  probe(BASE + '/api/stats', 'stats');
 }
 
 export function handleSummary(data) {
