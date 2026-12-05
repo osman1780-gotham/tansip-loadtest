@@ -89,7 +89,14 @@ function readSummary() {
   const dur = m['http_req_duration'] && m['http_req_duration'].values ? m['http_req_duration'].values : {};
   const failed = num('http_req_failed', 'rate', 0);
   const checks = m.checks && m.checks.values ? m.checks.values : {};
+  const codes = {};
+  const groups = (data && data.root_group && data.root_group.checks) || [];
+  for (const c of groups) {
+    const match = String(c.name || '').match(/ (200|429|4xx|5xx|0)$/);
+    if (match) codes[match[1]] = (codes[match[1]] || 0) + (c.passes || 0);
+  }
   return {
+    codes,
     requests: Math.round(requests),
     rps: Math.round(rps * 10) / 10,
     avgMs: Math.round((dur.avg || 0) * 10) / 10,
@@ -216,6 +223,7 @@ const PAGE = `<!doctype html>
   .note { margin-top: 18px; font-size: 12.5px; color: #8293b8; line-height: 1.8; }
   .hide { display: none; }
   .err { margin-top: 14px; color: #ffb4b4; font-size: 13px; }
+  .codes { margin-top: 14px; font-size: 13px; color: #a9b8dc; direction: rtl; }
 </style>
 </head>
 <body>
@@ -238,6 +246,7 @@ const PAGE = `<!doctype html>
     <div class="cell"><div class="k">أعلى عدد مستخدمين وهميين</div><div class="v" id="vus">-</div></div>
   </div>
 
+  <div id="codes" class="codes hide"></div>
   <div id="err" class="err hide"></div>
   <p class="note">الأرقام من أداة اختبار واحدة على سيرفر صغير، يعني قدرة توليد الحمل محدودة: لو الموقع استحمل، فده مؤشر كويس مش ضمان، ولو اتعب فده مش حكم نهائي على الموقع.</p>
 </main>
@@ -282,6 +291,18 @@ const PAGE = `<!doctype html>
       el('fail').innerHTML = d.result.failRate + ' <small>%</small>';
       el('reqs').textContent = d.result.requests.toLocaleString('en-US');
       el('vus').textContent = d.result.vusMax;
+    }
+
+    const codes = d.result && d.result.codes ? d.result.codes : null;
+    if (codes && Object.keys(codes).length) {
+      const parts = [];
+      if (codes['200']) parts.push('رد 200: ' + codes['200'].toLocaleString('en-US'));
+      if (codes['429']) parts.push('رفض 429: ' + codes['429'].toLocaleString('en-US'));
+      if (codes['4xx']) parts.push('خطأ 4xx: ' + codes['4xx'].toLocaleString('en-US'));
+      if (codes['5xx']) parts.push('خطأ 5xx: ' + codes['5xx'].toLocaleString('en-US'));
+      if (codes['0']) parts.push('من غير رد: ' + codes['0'].toLocaleString('en-US'));
+      el('codes').textContent = parts.join(' · ');
+      el('codes').classList.remove('hide');
     }
 
     if (d.error) { err.textContent = d.error; err.classList.remove('hide'); }
