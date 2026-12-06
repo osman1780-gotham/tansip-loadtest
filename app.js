@@ -92,7 +92,7 @@ function readSummary() {
   const codes = {};
   const groups = (data && data.root_group && data.root_group.checks) || [];
   for (const c of groups) {
-    const match = String(c.name || '').match(/ (200|429|4xx|5xx|0)$/);
+    const match = String(c.name || '').match(/ (\d{3})$/);
     if (match) codes[match[1]] = (codes[match[1]] || 0) + (c.passes || 0);
   }
   return {
@@ -295,13 +295,11 @@ const PAGE = `<!doctype html>
 
     const codes = d.result && d.result.codes ? d.result.codes : null;
     if (codes && Object.keys(codes).length) {
-      const parts = [];
-      if (codes['200']) parts.push('رد 200: ' + codes['200'].toLocaleString('en-US'));
-      if (codes['429']) parts.push('رفض 429: ' + codes['429'].toLocaleString('en-US'));
-      if (codes['4xx']) parts.push('خطأ 4xx: ' + codes['4xx'].toLocaleString('en-US'));
-      if (codes['5xx']) parts.push('خطأ 5xx: ' + codes['5xx'].toLocaleString('en-US'));
-      if (codes['0']) parts.push('من غير رد: ' + codes['0'].toLocaleString('en-US'));
-      el('codes').textContent = parts.join(' · ');
+      const order = Object.keys(codes).sort((a, b) => codes[b] - codes[a]);
+      el('codes').textContent = order.map((c) => {
+        const label = c === '200' ? 'رد 200: ' : (c === '0' ? 'من غير رد: ' : 'رد ' + c + ': ');
+        return label + codes[c].toLocaleString('en-US');
+      }).join(' · ');
       el('codes').classList.remove('hide');
     }
 
