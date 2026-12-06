@@ -21,11 +21,7 @@ const BASE = 'https://tansip.vercel.app';
 
 function probe(url, tag) {
   const res = http.get(url, { tags: { name: tag } });
-  let cls = '0';
-  if (res.status === 200) cls = '200';
-  else if (res.status === 429) cls = '429';
-  else if (res.status >= 500) cls = '5xx';
-  else if (res.status >= 400) cls = '4xx';
+  const cls = String(res.status || 0);
   check(res, { [tag + ' ' + cls]: () => true });
 }
 
